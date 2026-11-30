@@ -1,5 +1,7 @@
 # Support Ticket Classification & Prioritization System
 
+![Demo](docs/demo.gif)
+
 **Author:** Sai Praveen - NLP Engineer & Machine Learning Developer
 
 ## Overview
