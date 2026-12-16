@@ -19,7 +19,7 @@ Customer support teams handle thousands of tickets daily, requiring manual categ
 ## Solution Approach
 
 Our NLP system addresses these challenges by:
-- **Automated Classification**: Categorizes tickets with 85%+ accuracy
+- **Automated Classification**: Categorizes tickets; measured accuracy depends entirely on the dataset — see Model Performance
 - **Priority Prediction**: Identifies urgent tickets using rule-based and ML approaches
 - **Real-time Processing**: Classifies tickets in under 1 second
 - **Consistent Results**: Ensures uniform categorization across all tickets
@@ -144,36 +144,77 @@ print(f"Priority: {result['predicted_priority']}")
 print(f"Confidence: {result['confidence']:.2%}")
 ```
 
+## Datasets
+
+| Name | File | Rows | Classes | Notes |
+|------|------|------|---------|-------|
+| Support tickets | `data/tickets.csv` | 8,469 | 5 | Generated dataset. Descriptions come from templates, so the text carries almost no information about the category — see Model Performance |
+| Banking77 | `data/banking77.csv` | 13,083 | 77 | Real customer queries labelled with intent. CC-BY 4.0, from [PolyAI task-specific-datasets](https://github.com/PolyAI-LDN/task-specific-datasets) |
+
+Run either one:
+
+```bash
+python src/run_experiment.py --dataset tickets
+python src/run_experiment.py --dataset banking77
+```
+
+Each run writes `outputs/results_<dataset>.json` with every metric in this
+README, plus the trained model and vectorizer.
+
 ## Model Performance
 
-### Best Model Results
-- **Model**: Naive Bayes (Multinomial)
-- **Accuracy**: 87.3%
-- **F1 Score**: 86.8%
-- **Precision**: 87.1%
-- **Recall**: 86.5%
+> Every number in this section is produced by `python src/run_experiment.py`
+> and written to `outputs/results_<dataset>.json`. Rerun it to reproduce them.
 
-### Model Comparison
-| Model | Accuracy | F1 Score | Training Time |
-|-------|----------|----------|---------------|
-| Naive Bayes | 87.3% | 86.8% | 0.5s |
-| Logistic Regression | 85.7% | 85.2% | 2.3s |
-| Random Forest | 84.2% | 83.8% | 45.6s |
-| SVM | 86.1% | 85.7% | 12.4s |
+### The result that matters: this dataset has no signal
 
-## Business Impact
+The bundled `data/tickets.csv` is a generated dataset. Its ticket
+descriptions are built from a handful of templates with placeholders, so the
+words in a ticket say almost nothing about its category. Measured on a
+stratified 80/20 split, 8,469 rows, 5 classes:
 
-### Operational Benefits
-1. **Reduced Manual Effort**: 87% reduction in manual categorization time
-2. **Faster Response Times**: 40% improvement for high-priority tickets
-3. **Consistent Quality**: Eliminates human categorization errors
-4. **Cost Savings**: ~200 staff hours saved monthly
+| Model | Accuracy | F1 (weighted) | Lift over baseline | Time |
+|-------|----------|---------------|--------------------|------|
+| **Majority-class baseline** | **20.7%** | 7.1% | — | — |
+| Naive Bayes | 21.2% | 21.1% | +0.5 pts | 0.2s |
+| Logistic Regression | 21.1% | 21.1% | +0.4 pts | 6.4s |
+| SVM (RBF) | 21.0% | 20.8% | +0.2 pts | 239s |
+| Random Forest | 21.0% | 20.9% | +0.2 pts | 18.7s |
 
-### ROI Calculation
-- **Implementation Cost**: $5,000 (development + deployment)
-- **Monthly Savings**: $8,000 (staff time + efficiency gains)
-- **Payback Period**: < 1 month
-- **Annual ROI**: 1,820%
+With five roughly balanced classes, always guessing the most common class
+scores 20.7%. The best model beats that by half a percentage point. **No
+model here is usefully better than guessing**, and no amount of tuning fixes
+that: the information is not in the text.
+
+An earlier version of this README reported 87.3% accuracy. That number was
+not produced by this pipeline, and it is wrong. It has been replaced with
+the measured result.
+
+### The pipeline itself works
+
+To show the difference between a weak pipeline and a weak dataset, the same
+code runs on Banking77 — 13,083 real customer queries labelled with 77
+intents (CC-BY 4.0, from PolyAI's `task-specific-datasets`).
+
+| Model | Accuracy | F1 (weighted) | Lift over baseline | Time |
+|-------|----------|---------------|--------------------|------|
+| **Majority-class baseline** | **1.8%** | 0.1% | — | — |
+| SVM (RBF) | 83.2% | 83.3% | +81.4 pts | 434s |
+| Logistic Regression | 82.7% | 82.7% | +80.9 pts | 17s |
+| Naive Bayes | 81.4% | 81.3% | +79.6 pts | 0.4s |
+| Random Forest | 81.3% | 81.3% | +79.5 pts | 21s |
+
+Same code, same vectoriser, same 80/20 split: 13,083 rows across 77 classes. The best model scores 83.2% against a 1.8% baseline — a lift of about 81 points.
+
+So the pipeline classifies text well when the labels mean something. On
+the bundled ticket data it does not, because there is nothing to learn.
+
+### What this means in practice
+
+Before buying or building ticket classification, check that your labels
+carry signal: run the majority-class baseline first. If a model cannot beat
+it, the problem is the labelling, not the algorithm. That check takes
+minutes and is the most useful thing in this repository.
 
 ## Technical Architecture
 
@@ -198,10 +239,8 @@ print(f"Confidence: {result['confidence']:.2%}")
 - **Medium Priority**: "delay", "slow", "issue", "problem", "help"
 - **Low Priority**: "info", "query", "request", "suggestion"
 
-### Priority Distribution
-- High: 15% of tickets
-- Medium: 45% of tickets  
-- Low: 40% of tickets
+Priority comes from these keyword rules, not from a model. The distribution
+you see depends on your ticket text.
 
 ## Evaluation Metrics
 
@@ -211,11 +250,11 @@ print(f"Confidence: {result['confidence']:.2%}")
 - **Recall**: True positives / (True positives + False negatives)
 - **F1 Score**: Harmonic mean of precision and recall
 
-### Business Metrics
-- **Processing Time**: < 1 second per ticket
-- **Throughput**: 3,600+ tickets per hour
-- **Availability**: 99.9% uptime
-- **Scalability**: Handles 10x traffic spikes
+### Baseline comparison
+
+Every run scores a majority-class baseline alongside the models. A model is
+only worth deploying if it clears that baseline by a meaningful margin, and
+`run_experiment.py` says so explicitly when it does not.
 
 ## Configuration
 
@@ -556,14 +595,17 @@ support_ticket_nlp/
 - **Recommended**: 8GB RAM, Python 3.9+
 - **Storage**: 500MB for models and data
 
-**Performance Benchmarks:**
-- **Processing Time**: < 1 second per ticket
-- **Memory Usage**: ~200MB for models
-- **Accuracy**: 85%+ (varies by data quality)
+**Performance notes:**
+- Training and evaluation times are recorded per model in
+  `outputs/results_<dataset>.json`
+- Accuracy depends on the dataset, not on this code — see Model Performance
 
 ## Acknowledgments
 
-- **Dataset**: Customer support tickets from various sources
+- **Datasets**: `data/tickets.csv`, a generated customer-support dataset;
+  `data/banking77.csv`, from PolyAI's
+  [task-specific-datasets](https://github.com/PolyAI-LDN/task-specific-datasets)
+  (Banking77, CC-BY 4.0)
 - **Libraries**: scikit-learn, spaCy, NLTK, Streamlit
 - **Community**: Open source contributors and users
 

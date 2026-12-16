@@ -8,28 +8,55 @@ import numpy as np
 import re
 import string
 from typing import List, Tuple
-import nltk
-from nltk.corpus import stopwords
-from nltk.tokenize import word_tokenize
-from nltk.stem import WordNetLemmatizer
-# spaCy import commented out for compatibility
-# import spacy
-
-# Download necessary NLTK data
 try:
-    nltk.data.find('tokenizers/punkt')
-except LookupError:
-    nltk.download('punkt')
+    import nltk
+    from nltk.corpus import stopwords
+    from nltk.tokenize import word_tokenize
+    from nltk.stem import WordNetLemmatizer
+    NLTK_AVAILABLE = True
+except ImportError:
+    NLTK_AVAILABLE = False
 
-try:
-    nltk.data.find('corpora/stopwords')
-except LookupError:
-    nltk.download('stopwords')
+# A minimal English stopword list, used when the NLTK corpora are unavailable
+# (for example on an offline machine or a CI runner with no network access).
+FALLBACK_STOPWORDS = {
+    'i', 'me', 'my', 'myself', 'we', 'our', 'ours', 'ourselves', 'you', 'your',
+    'yours', 'yourself', 'yourselves', 'he', 'him', 'his', 'himself', 'she',
+    'her', 'hers', 'herself', 'it', 'its', 'itself', 'they', 'them', 'their',
+    'theirs', 'themselves', 'what', 'which', 'who', 'whom', 'this', 'that',
+    'these', 'those', 'am', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+    'have', 'has', 'had', 'having', 'do', 'does', 'did', 'doing', 'a', 'an',
+    'the', 'and', 'but', 'if', 'or', 'because', 'as', 'until', 'while', 'of',
+    'at', 'by', 'for', 'with', 'about', 'against', 'between', 'into',
+    'through', 'during', 'before', 'after', 'above', 'below', 'to', 'from',
+    'up', 'down', 'in', 'out', 'on', 'off', 'over', 'under', 'again',
+    'further', 'then', 'once', 'here', 'there', 'when', 'where', 'why', 'how',
+    'all', 'any', 'both', 'each', 'few', 'more', 'most', 'other', 'some',
+    'such', 'no', 'nor', 'not', 'only', 'own', 'same', 'so', 'than', 'too',
+    'very', 's', 't', 'can', 'will', 'just', 'don', 'should', 'now',
+}
 
-try:
-    nltk.data.find('corpora/wordnet')
-except LookupError:
-    nltk.download('wordnet')
+
+def _nltk_corpus_available() -> bool:
+    """Check whether the NLTK tokenizer and corpora are present locally.
+
+    The corpora are a separate download from the nltk package itself, so an
+    installed nltk is not enough. This never triggers a download: when the
+    data is missing the module falls back to regex tokenisation, so the
+    pipeline still runs offline.
+    """
+    if not NLTK_AVAILABLE:
+        return False
+    try:
+        nltk.data.find('corpora/stopwords')
+        nltk.data.find('corpora/wordnet')
+        word_tokenize('check tokenizer')
+        return True
+    except Exception:
+        return False
+
+
+NLTK_CORPORA_AVAILABLE = _nltk_corpus_available()
 
 class TicketPreprocessor:
     """Class for preprocessing support ticket text data"""
@@ -42,17 +69,23 @@ class TicketPreprocessor:
             use_spacy: Whether to use spaCy for lemmatization (True) or NLTK (False)
         """
         self.use_spacy = use_spacy
-        self.stop_words = set(stopwords.words('english'))
-        
+        self.use_nltk = NLTK_CORPORA_AVAILABLE
+        self.lemmatizer = None
+
+        if self.use_nltk:
+            self.stop_words = set(stopwords.words('english'))
+        else:
+            self.stop_words = set(FALLBACK_STOPWORDS)
+
         if use_spacy:
             try:
                 import spacy
                 self.nlp = spacy.load('en_core_web_sm')
             except OSError:
-                print("spaCy model not found. Using NLTK instead.")
+                print("spaCy model not found. Falling back to NLTK/regex.")
                 self.use_spacy = False
-                self.lemmatizer = WordNetLemmatizer()
-        else:
+
+        if not self.use_spacy and self.use_nltk:
             self.lemmatizer = WordNetLemmatizer()
     
     def clean_text(self, text: str) -> str:
@@ -98,9 +131,27 @@ class TicketPreprocessor:
         Returns:
             Text without stopwords
         """
-        words = word_tokenize(text)
+        words = self.tokenize(text)
         filtered_words = [word for word in words if word not in self.stop_words]
         return ' '.join(filtered_words)
+
+    def tokenize(self, text: str) -> List[str]:
+        """
+        Split text into word tokens.
+
+        Uses NLTK's tokenizer when its data is installed, and a regex
+        word-split otherwise, so the pipeline runs without the NLTK
+        downloads.
+
+        Args:
+            text: Input text string
+
+        Returns:
+            List of tokens
+        """
+        if self.use_nltk:
+            return word_tokenize(text)
+        return re.findall(r"[a-z]+", text.lower())
     
     def lemmatize_text(self, text: str) -> str:
         """
@@ -115,10 +166,13 @@ class TicketPreprocessor:
         if self.use_spacy:
             doc = self.nlp(text)
             lemmatized_words = [token.lemma_ for token in doc if not token.is_space]
-        else:
-            words = word_tokenize(text)
+        elif self.lemmatizer is not None:
+            words = self.tokenize(text)
             lemmatized_words = [self.lemmatizer.lemmatize(word) for word in words]
-        
+        else:
+            # No lemmatiser available; tokens are returned as they are.
+            lemmatized_words = self.tokenize(text)
+
         return ' '.join(lemmatized_words)
     
     def preprocess_text(self, text: str) -> str:

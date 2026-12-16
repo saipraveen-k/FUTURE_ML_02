@@ -1,0 +1,48 @@
+{
+  "dataset": "tickets",
+  "rows": 8469,
+  "classes": 5,
+  "test_size": 0.2,
+  "random_state": 42,
+  "features": 5000,
+  "majority_class_baseline": {
+    "accuracy": 0.20720188902007083,
+    "f1_weighted": 0.07112749442155977
+  },
+  "models": {
+    "logistic_regression": {
+      "accuracy": 0.21133412042502953,
+      "precision_weighted": 0.21190010380046598,
+      "recall_weighted": 0.21133412042502953,
+      "f1_weighted": 0.2113991977322241,
+      "train_and_eval_seconds": 6.41,
+      "lift_over_baseline": 0.0041
+    },
+    "naive_bayes": {
+      "accuracy": 0.21192443919716647,
+      "precision_weighted": 0.21137374095037065,
+      "recall_weighted": 0.21192443919716647,
+      "f1_weighted": 0.2105745781143506,
+      "train_and_eval_seconds": 0.15,
+      "lift_over_baseline": 0.0047
+    },
+    "svm": {
+      "accuracy": 0.20956316410861867,
+      "precision_weighted": 0.20787851661765408,
+      "recall_weighted": 0.20956316410861867,
+      "f1_weighted": 0.20784227058358176,
+      "train_and_eval_seconds": 239.14,
+      "lift_over_baseline": 0.0024
+    },
+    "random_forest": {
+      "accuracy": 0.20956316410861867,
+      "precision_weighted": 0.20917954661517296,
+      "recall_weighted": 0.20956316410861867,
+      "f1_weighted": 0.2088421634450098,
+      "train_and_eval_seconds": 18.68,
+      "lift_over_baseline": 0.0024
+    }
+  },
+  "best_model": "logistic_regression",
+  "beats_baseline": false
+}
