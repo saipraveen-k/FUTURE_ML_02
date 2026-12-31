@@ -8,6 +8,7 @@ import numpy as np
 from typing import Dict, List, Tuple, Any, Optional
 import pickle
 import os
+import re
 from preprocess import TicketPreprocessor
 from vectorize import TextVectorizer
 
@@ -145,12 +146,17 @@ class TicketPredictor:
             'improvement', 'feature', 'enhancement', 'documentation', 'tutorial'
         ]
         
+        # Match whole words and their common endings, so that "download" does not count as "down"
+        def mentions(keywords):
+            words = '|'.join(re.escape(keyword) for keyword in keywords)
+            return re.search(rf'\b(?:{words})(?:s|es|ed|er|ing|ly)?\b', text_lower) is not None
+        
         # Check for high priority keywords
-        if any(keyword in text_lower for keyword in high_keywords):
+        if mentions(high_keywords):
             return 'High'
         
         # Check for medium priority keywords
-        if any(keyword in text_lower for keyword in medium_keywords):
+        if mentions(medium_keywords):
             return 'Medium'
         
         # Default to low priority

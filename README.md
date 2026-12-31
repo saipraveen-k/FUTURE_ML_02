@@ -476,9 +476,10 @@ cd src
 python train_model.py
 ```
 
-**Test System:**
+**Tests:**
 ```bash
-python test_system.py
+pip install pytest
+python -m pytest test_system.py
 ```
 
 **Individual Predictions:**
@@ -526,7 +527,7 @@ support_ticket_nlp/
 |
 | requirements.txt                  # Python dependencies
 | README.md                         # This file
-| test_system.py                    # System demonstration
+| test_system.py                    # Automated tests
 ```
 
 ### Common Use Cases
@@ -630,12 +631,11 @@ support_ticket_nlp/
 - Designed and implemented complete end-to-end NLP pipeline
 - Developed multiple machine learning models for text classification
 - Created interactive web dashboard for real-time predictions
-- Provided comprehensive business impact analysis
-- Ensured production-ready code with proper documentation
+- Compared every model with a simple baseline on two datasets
+- Tested the whole pipeline automatically
 
 ---
 
-**System Status**: Production Ready  
 **Last Updated**: April 2026  
 **Version**: 1.0.0  
 
