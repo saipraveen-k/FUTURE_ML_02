@@ -75,7 +75,7 @@ support_ticket_nlp/
 ## Installation
 
 ### Prerequisites
-- Python 3.8 or higher
+- Python 3.11
 - pip package manager
 
 ### Setup Instructions
@@ -410,7 +410,7 @@ Response:
 This guide will help you get started with the Support Ticket Classification System.
 
 #### Prerequisites
-- Python 3.8 or higher
+- Python 3.11
 - Internet connection for package installation
 
 #### Installation Steps
@@ -592,8 +592,8 @@ support_ticket_nlp/
 - Test with the provided demo script
 
 **System Requirements:**
-- **Minimum**: 4GB RAM, Python 3.8+
-- **Recommended**: 8GB RAM, Python 3.9+
+- **Minimum**: 4GB RAM, Python 3.11
+- **Recommended**: 8GB RAM, Python 3.11
 - **Storage**: 500MB for models and data
 
 **Performance notes:**
