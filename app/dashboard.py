@@ -162,7 +162,7 @@ def create_prediction_interface(predictor):
                     fig = px.bar(prob_df, x='Class', y='Probability', 
                                 title="Prediction Confidence by Class")
                     fig.update_layout(showlegend=False)
-                    st.plotly_chart(fig, use_container_width=True)
+                    st.plotly_chart(fig, width='stretch')
                 
             except Exception as e:
                 st.error(f"Error making prediction: {str(e)}")
@@ -226,7 +226,7 @@ def create_batch_prediction_interface(predictor):
                         st.metric("Avg Confidence", f"{avg_confidence:.2%}")
                     
                     # Results table
-                    st.dataframe(results_df, use_container_width=True)
+                    st.dataframe(results_df, width='stretch')
                     
                     # Download results
                     csv = results_df.to_csv(index=False)
@@ -248,14 +248,14 @@ def create_batch_prediction_interface(predictor):
                         fig = px.pie(values=category_counts.values, 
                                     names=category_counts.index,
                                     title="Predicted Categories")
-                        st.plotly_chart(fig, use_container_width=True)
+                        st.plotly_chart(fig, width='stretch')
                     
                     with col2:
                         # Priority distribution
                         priority_counts = results_df['Predicted Priority'].value_counts()
                         fig = px.bar(x=priority_counts.index, y=priority_counts.values,
                                     title="Predicted Priorities")
-                        st.plotly_chart(fig, use_container_width=True)
+                        st.plotly_chart(fig, width='stretch')
         
         except Exception as e:
             st.error(f"Error processing file: {str(e)}")
@@ -295,7 +295,7 @@ def create_data_exploration_interface(df):
         fig = px.bar(x=type_counts.index, y=type_counts.values,
                     title="Tickets by Type")
         fig.update_xaxes(tickangle=45)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width='stretch')
     
     with col2:
         st.subheader("Priority Distribution")
@@ -303,14 +303,14 @@ def create_data_exploration_interface(df):
         fig = px.pie(values=priority_counts.values, 
                     names=priority_counts.index,
                     title="Tickets by Priority")
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width='stretch')
     
     # Sample data
     st.subheader("Sample Data")
     sample_size = st.slider("Number of samples to show", 5, 50, 10)
     
     sample_df = df[['Ticket Description', 'Ticket Type', 'Ticket Priority']].head(sample_size)
-    st.dataframe(sample_df, use_container_width=True)
+    st.dataframe(sample_df, width='stretch')
 
 def create_model_insights_interface():
     """Create model insights interface"""
@@ -339,7 +339,7 @@ def create_model_insights_interface():
             
             if comparison_data:
                 comparison_df = pd.DataFrame(comparison_data)
-                st.dataframe(comparison_df, use_container_width=True)
+                st.dataframe(comparison_df, width='stretch')
                 
                 # Performance chart
                 fig = go.Figure()
@@ -362,7 +362,7 @@ def create_model_insights_interface():
                     barmode='group'
                 )
                 
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width='stretch')
     
     except Exception as e:
         st.warning(f"Could not load model results: {str(e)}")
